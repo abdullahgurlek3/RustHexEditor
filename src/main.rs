@@ -1,5 +1,6 @@
 mod document;
 mod editor;
+mod file_menu;
 mod hex_view;
 mod history;
 
@@ -31,6 +32,7 @@ impl Default for HexApp {
 
 impl eframe::App for HexApp {
     fn update(&mut self, ctx: &egui::Context, _frame: &mut eframe::Frame) {
+        file_menu::show_file_menu(ctx, &mut self.doc, &mut self.view.cursor);
         editor::handle_editor_input(ctx, &mut self.doc, &mut self.view);
         ctx.input(|i| {
             if i.modifiers.command && i.key_pressed(egui::Key::Z) {
