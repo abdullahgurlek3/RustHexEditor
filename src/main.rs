@@ -13,16 +13,40 @@ fn main() -> eframe::Result<()> {
     eframe::run_native(
         "Rust Hex Editor",
         options,
-        Box::new(|_cc| Ok(Box::new(PlaceholderApp))),
+        Box::new(|_cc| Ok(Box::new(HexApp::default()))),
     )
 }
 
-struct PlaceholderApp;
+struct HexApp {
+    doc: document::Document,
+    view: hex_view::HexViewState,
+}
 
-impl eframe::App for PlaceholderApp {
+impl Default for HexApp {
+    fn default() -> Self {
+        let sample = b"Rust Hex Editor - Sample Buffer!\x00\x01\x02\x03\xDE\xAD\xBE\xEF".to_vec();
+        Self { doc: document::Document::from_bytes(sample, None), view: Default::default() }
+    }
+}
+
+impl eframe::App for HexApp {
     fn update(&mut self, ctx: &egui::Context, _frame: &mut eframe::Frame) {
+        editor::handle_editor_input(ctx, &mut self.doc, &mut self.view);
+        ctx.input(|i| {
+            if i.modifiers.command && i.key_pressed(egui::Key::Z) {
+                if let Some(off) = if i.modifiers.shift { self.doc.redo() } else { self.doc.undo() } {
+                    self.view.cursor = off.min(self.doc.len().saturating_sub(1));
+                }
+            }
+        });
+        egui::TopBottomPanel::bottom("status").show(ctx, |ui| {
+            let mode = if self.view.insert_mode { "INS" } else { "OVR" };
+            let pane = if self.view.ascii_focus { "ASCII" } else { "HEX" };
+            let dirty = if self.doc.dirty { " *" } else { "" };
+            ui.label(format!("Offset: 0x{:08X} | Size: {} B | {mode} | {pane}{dirty}", self.view.cursor, self.doc.len()));
+        });
         egui::CentralPanel::default().show(ctx, |ui| {
-            ui.heading("Rust Hex Editor");
+            hex_view::render_hex_view(ui, &self.doc, &mut self.view);
         });
     }
 }
