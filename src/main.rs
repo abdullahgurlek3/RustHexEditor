@@ -34,13 +34,6 @@ impl eframe::App for HexApp {
     fn update(&mut self, ctx: &egui::Context, _frame: &mut eframe::Frame) {
         file_menu::show_file_menu(ctx, &mut self.doc, &mut self.view.cursor);
         editor::handle_editor_input(ctx, &mut self.doc, &mut self.view);
-        ctx.input(|i| {
-            if i.modifiers.command && i.key_pressed(egui::Key::Z) {
-                if let Some(off) = if i.modifiers.shift { self.doc.redo() } else { self.doc.undo() } {
-                    self.view.cursor = off.min(self.doc.len().saturating_sub(1));
-                }
-            }
-        });
         egui::TopBottomPanel::bottom("status").show(ctx, |ui| {
             let mode = if self.view.insert_mode { "INS" } else { "OVR" };
             let pane = if self.view.ascii_focus { "ASCII" } else { "HEX" };
