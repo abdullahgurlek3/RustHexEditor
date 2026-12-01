@@ -25,10 +25,25 @@ impl HexViewState {
     }
 }
 
-fn byte_cell(ui: &mut egui::Ui, label: String, selected: bool) -> bool {
+fn byte_cell(ui: &mut egui::Ui, label: String, selected: bool) -> egui::Response {
     let mut rt = RichText::new(label).monospace();
     if selected { rt = rt.background_color(Color32::from_rgb(50, 90, 160)).color(Color32::WHITE); }
-    ui.selectable_label(false, rt).clicked()
+    ui.add(egui::Label::new(rt).sense(egui::Sense::click_and_drag()))
+}
+
+fn handle_mouse(ui: &egui::Ui, resp: &egui::Response, state: &mut HexViewState, idx: usize, ascii: bool) {
+    if !resp.hovered() { return; }
+    let (pressed, down, shift) = ui.input(|i| (i.pointer.primary_pressed(), i.pointer.primary_down(), i.modifiers.shift));
+    if pressed {
+        if shift { state.anchor.get_or_insert(state.cursor); } else { state.anchor = None; }
+        state.cursor = idx;
+        state.ascii_focus = ascii;
+        state.high_nibble = true;
+    } else if down && idx != state.cursor {
+        state.anchor.get_or_insert(state.cursor);
+        state.cursor = idx;
+        state.ascii_focus = ascii;
+    }
 }
 
 pub fn render_hex_view(ui: &mut egui::Ui, doc: &Document, state: &mut HexViewState) {
@@ -43,12 +58,10 @@ pub fn render_hex_view(ui: &mut egui::Ui, doc: &Document, state: &mut HexViewSta
                 for col in 0..bpr {
                     if col == 8 { ui.add_space(6.0); }
                     let idx = base + col;
-                    if idx < doc.len() && byte_cell(ui, format!("{:02X}", doc.data[idx]), state.is_sel(idx)) {
-                        if ui.input(|i| i.modifiers.shift) { state.anchor.get_or_insert(state.cursor); } else { state.anchor = None; }
-                        state.cursor = idx;
-                        state.ascii_focus = false;
-                        state.high_nibble = true;
-                    } else if idx >= doc.len() { ui.monospace("  "); }
+                    if idx < doc.len() {
+                        let resp = byte_cell(ui, format!("{:02X}", doc.data[idx]), state.is_sel(idx));
+                        handle_mouse(ui, &resp, state, idx, false);
+                    } else { ui.monospace("  "); }
                 }
                 ui.add_space(10.0);
                 for col in 0..bpr {
@@ -56,11 +69,8 @@ pub fn render_hex_view(ui: &mut egui::Ui, doc: &Document, state: &mut HexViewSta
                     if idx >= doc.len() { break; }
                     let b = doc.data[idx];
                     let ch = if b.is_ascii_graphic() || b == b' ' { b as char } else { '.' };
-                    if byte_cell(ui, ch.to_string(), state.is_sel(idx)) {
-                        if ui.input(|i| i.modifiers.shift) { state.anchor.get_or_insert(state.cursor); } else { state.anchor = None; }
-                        state.cursor = idx;
-                        state.ascii_focus = true;
-                    }
+                    let resp = byte_cell(ui, ch.to_string(), state.is_sel(idx));
+                    handle_mouse(ui, &resp, state, idx, true);
                 }
             });
         }
