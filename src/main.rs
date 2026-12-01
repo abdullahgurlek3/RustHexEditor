@@ -3,7 +3,6 @@ mod file_menu;
 mod hex_view;
 mod history;
 mod inspector;
-mod search;
 
 use eframe::egui;
 
@@ -23,20 +22,18 @@ struct HexApp {
     doc: document::Document,
     view: hex_view::HexViewState,
     insp: inspector::InspectorState,
-    search: search::SearchState,
 }
 
 impl Default for HexApp {
     fn default() -> Self {
         let sample = b"Rust Hex Editor - Sample Buffer!\x00\x01\x02\x03\xDE\xAD\xBE\xEF".to_vec();
-        Self { doc: document::Document::from_bytes(sample, None), view: Default::default(), insp: Default::default(), search: Default::default() }
+        Self { doc: document::Document::from_bytes(sample, None), view: Default::default(), insp: Default::default() }
     }
 }
 
 impl eframe::App for HexApp {
     fn update(&mut self, ctx: &egui::Context, _frame: &mut eframe::Frame) {
         file_menu::show_file_menu(ctx, &mut self.doc, &mut self.view.cursor);
-        search::show_search_bar(ctx, &self.doc, &mut self.view, &mut self.search);
         inspector::show_inspector(ctx, &self.doc, self.view.cursor, &mut self.insp);
         egui::TopBottomPanel::bottom("status").show(ctx, |ui| {
             let pane = if self.view.ascii_focus { "ASCII" } else { "HEX" };
