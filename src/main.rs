@@ -1,4 +1,5 @@
 mod document;
+mod editor;
 mod hex_view;
 mod history;
 
