@@ -65,7 +65,7 @@ pub fn render_hex_view(ui: &mut egui::Ui, doc: &Document, state: &mut HexViewSta
             ui.horizontal(|ui| {
                 ui.monospace(RichText::new(format!("{base:08X}:")).color(Color32::GRAY));
                 for col in 0..bpr {
-                    if col == 8 { ui.add_space(6.0); }
+                    if col > 0 && col % 8 == 0 { ui.add_space(6.0); }
                     let idx = base + col;
                     if idx < doc.len() {
                         let resp = byte_cell(ui, format!("{:02X}", doc.data[idx]), sel_bg(state, idx, false));
