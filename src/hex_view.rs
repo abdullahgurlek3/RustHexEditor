@@ -32,8 +32,10 @@ fn byte_cell(ui: &mut egui::Ui, label: String, selected: bool) -> egui::Response
 }
 
 fn handle_mouse(ui: &egui::Ui, resp: &egui::Response, state: &mut HexViewState, idx: usize, ascii: bool) {
-    if !resp.hovered() { return; }
-    let (pressed, down, shift) = ui.input(|i| (i.pointer.primary_pressed(), i.pointer.primary_down(), i.modifiers.shift));
+    let (pressed, down, shift, pos) = ui.input(|i| (
+        i.pointer.primary_pressed(), i.pointer.primary_down(), i.modifiers.shift, i.pointer.interact_pos(),
+    ));
+    if !pos.is_some_and(|p| resp.rect.contains(p)) { return; }
     if pressed {
         if shift { state.anchor.get_or_insert(state.cursor); } else { state.anchor = None; }
         state.cursor = idx;
