@@ -12,7 +12,7 @@ pub struct HexViewState {
 
 impl Default for HexViewState {
     fn default() -> Self {
-        Self { cursor: 0, anchor: None, bytes_per_row: 16, ascii_focus: false, high_nibble: true, insert_mode: false }
+        Self { cursor: 0, anchor: None, bytes_per_row: 32, ascii_focus: false, high_nibble: true, insert_mode: false }
     }
 }
 
