@@ -45,7 +45,8 @@ impl eframe::App for HexApp {
             let mode = if self.view.insert_mode { "INS" } else { "OVR" };
             let pane = if self.view.ascii_focus { "ASCII" } else { "HEX" };
             let dirty = if self.doc.dirty { " *" } else { "" };
-            ui.label(format!("Offset: 0x{:08X} | Size: {} B | {mode} | {pane}{dirty}", self.view.cursor, self.doc.len()));
+            let sel = self.view.selection().map(|(s, e)| format!(" | Sel: {} B", e - s + 1)).unwrap_or_default();
+            ui.label(format!("Offset: 0x{:08X} | Size: {} B{sel} | {mode} | {pane}{dirty}", self.view.cursor, self.doc.len()));
         });
         egui::CentralPanel::default().show(ctx, |ui| {
             hex_view::render_hex_view(ui, &self.doc, &mut self.view);

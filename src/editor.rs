@@ -8,10 +8,20 @@ pub fn handle_editor_input(ctx: &egui::Context, doc: &mut Document, state: &mut 
     let len = doc.len();
     ctx.input(|i| {
         if i.key_pressed(Key::Insert) { state.insert_mode = !state.insert_mode; }
+        let mv = i.key_pressed(Key::ArrowLeft) || i.key_pressed(Key::ArrowRight)
+            || i.key_pressed(Key::ArrowUp) || i.key_pressed(Key::ArrowDown);
+        if mv { if i.modifiers.shift { state.anchor.get_or_insert(state.cursor); } else { state.anchor = None; } }
         if i.key_pressed(Key::ArrowLeft) && state.cursor > 0 { state.cursor -= 1; state.high_nibble = true; }
         if i.key_pressed(Key::ArrowRight) && state.cursor + 1 < len { state.cursor += 1; state.high_nibble = true; }
         if i.key_pressed(Key::ArrowUp) && state.cursor >= bpr { state.cursor -= bpr; state.high_nibble = true; }
         if i.key_pressed(Key::ArrowDown) && state.cursor + bpr < len { state.cursor += bpr; state.high_nibble = true; }
+        if (i.modifiers.command || i.modifiers.ctrl) && i.key_pressed(Key::C) && len > 0 {
+            let (s, e) = state.selection().unwrap_or((state.cursor, state.cursor));
+            let slice = &doc.data[s..=e.min(len - 1)];
+            let txt = if state.ascii_focus { String::from_utf8_lossy(slice).into_owned() }
+                else { slice.iter().map(|b| format!("{b:02X}")).collect::<Vec<_>>().join(" ") };
+            ctx.copy_text(txt);
+        }
         if i.key_pressed(Key::Backspace) && state.cursor > 0 && state.cursor <= len {
             state.cursor -= 1;
             doc.apply_op(EditOp::Delete { offset: state.cursor, byte: doc.data[state.cursor] });
